@@ -6,7 +6,7 @@ from werkzeug.exceptions import HTTPException
 
 from config import Config
 from models.database import Database
-from routes import analysis, health, resume
+from routes import analysis, applications, auth, health, jobs, profile, readiness, resume, roadmaps
 from utils.errors import ApiError
 
 
@@ -16,8 +16,11 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     if config_overrides:
         app.config.update(config_overrides)
 
-    # Initialize SQLite database
-    app.config["DB"] = Database(app.config["DB_PATH"])
+    # Initialize SQLite (or PostgreSQL if DATABASE_URL is configured)
+    app.config["DB"] = Database(
+        app.config["DB_PATH"],
+        database_url=app.config.get("DATABASE_URL", ""),
+    )
 
     # Setup CORS for frontend
     allowed_origins = list(
@@ -27,11 +30,19 @@ def create_app(config_overrides: dict | None = None) -> Flask:
         app,
         resources={r"/api/*": {"origins": allowed_origins}},
         supports_credentials=True,
+        allow_headers=["Content-Type", "Authorization"],
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     )
 
     app.register_blueprint(health.bp)
+    app.register_blueprint(auth.bp)
+    app.register_blueprint(profile.bp)
     app.register_blueprint(resume.bp)
     app.register_blueprint(analysis.bp)
+    app.register_blueprint(jobs.bp)
+    app.register_blueprint(roadmaps.bp)
+    app.register_blueprint(readiness.bp)
+    app.register_blueprint(applications.bp)
 
     @app.errorhandler(ApiError)
     def handle_api_error(err: ApiError):
