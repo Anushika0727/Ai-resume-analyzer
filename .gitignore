@@ -18,6 +18,8 @@ node_modules/
 frontend/node_modules/
 .next/
 frontend/.next/
+.vercel
+frontend/.vercel
 out/
 build/
 dist/
