@@ -1,5 +1,6 @@
 """SkillScope Flask backend entry point."""
 import os
+import re
 from flask import Flask, jsonify
 from flask_cors import CORS
 from werkzeug.exceptions import HTTPException
@@ -23,9 +24,18 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     )
 
     # Setup CORS for frontend
-    allowed_origins = list(
-        set(app.config.get("ALLOWED_ORIGINS", []) + ["http://localhost:3000", "http://127.0.0.1:3000"])
-    )
+    default_origins = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "https://skillscope-eight.vercel.app",
+        "https://skillscope-anushika0727s-projects.vercel.app",
+        re.compile(r"^https://skillscope-[a-z0-9]+-anushika0727s-projects\.vercel\.app$"),
+    ]
+    configured_origins = [o for o in app.config.get("ALLOWED_ORIGINS", []) if o]
+    frontend_url = (app.config.get("FRONTEND_URL") or "").strip().rstrip("/")
+    if frontend_url:
+        configured_origins.append(frontend_url)
+    allowed_origins = list(dict.fromkeys(configured_origins + default_origins))
     CORS(
         app,
         resources={r"/api/*": {"origins": allowed_origins}},
